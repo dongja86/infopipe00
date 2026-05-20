@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHORTS PIPELINE — infopipe</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Space+Mono:wght@400;700&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --panel: #13131c;
+    --panel-2: #1a1a26;
+    --line: #2a2a3a;
+    --ink: #f4f4f8;
+    --muted: #8a8aa0;
+    --acid: #d4ff3f;
+    --acid-dim: #a8cc2f;
+    --hot: #ff4d6d;
+    --blue: #4d9fff;
+    --radius: 14px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(212,255,63,0.06), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(77,159,255,0.05), transparent 45%);
+    color: var(--ink);
+    font-family: 'Bricolage Grotesque', sans-serif;
+    min-height: 100vh;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .grain {
+    position: fixed; inset: 0; pointer-events: none; z-index: 999;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100' height='100' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .wrap { max-width: 880px; margin: 0 auto; padding: 32px 20px 120px; }
+
+  /* HEADER */
+  header { margin-bottom: 36px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-family: 'Space Mono', monospace; font-size: 11px; letter-spacing: 1px;
+    text-transform: uppercase; color: var(--acid);
+    border: 1px solid var(--acid-dim); border-radius: 100px;
+    padding: 5px 12px; margin-bottom: 18px;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--acid); animation: pulse 1.6s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+  h1 {
+    font-size: clamp(38px, 8vw, 68px); font-weight: 800; line-height: 0.95;
+    letter-spacing: -0.03em; margin-bottom: 12px;
+  }
+  h1 .em { color: var(--acid); }
+  .sub { color: var(--muted); font-size: 15px; max-width: 520px; }
+
+  /* STEPS NAV */
+  .steps { display: flex; gap: 8px; margin: 28px 0 8px; flex-wrap: wrap; }
+  .step-chip {
+    font-family: 'Space Mono', monospace; font-size: 11px; letter-spacing: .5px;
+    padding: 6px 11px; border-radius: 8px; border: 1px solid var(--line);
+    color: var(--muted); transition: .25s;
+  }
+  .step-chip.active { color: var(--bg); background: var(--acid); border-color: var(--acid); font-weight: 700; }
+  .step-chip.done { color: var(--acid); border-color: var(--acid-dim); }
+
+  /* PANELS */
+  .panel {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 24px; margin-bottom: 18px;
+  }
+  .panel h2 {
+    font-size: 13px; font-family: 'Space Mono', monospace; text-transform: uppercase;
+    letter-spacing: 1.5px; color: var(--muted); margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .panel h2 .num {
+    background: var(--acid); color: var(--bg); width: 22px; height: 22px;
+    border-radius: 6px; display: grid; place-items: center; font-size: 12px; font-weight: 700;
+  }
+
+  /* CONTROLS */
+  .field { margin-bottom: 14px; }
+  label.fl { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-family:'Space Mono',monospace; letter-spacing:.5px; }
+  select, input[type=text] {
+    width: 100%; background: var(--panel-2); border: 1px solid var(--line);
+    color: var(--ink); padding: 12px 14px; border-radius: 10px; font-family: inherit; font-size: 15px;
+    transition: .2s;
+  }
+  select:focus, input:focus { outline: none; border-color: var(--acid); }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .row > * { flex: 1; min-width: 160px; }
+
+  button.cta {
+    width: 100%; background: var(--acid); color: var(--bg); border: none;
+    padding: 16px; border-radius: 12px; font-family: 'Bricolage Grotesque', sans-serif;
+    font-size: 16px; font-weight: 800; letter-spacing: -0.01em; cursor: pointer;
+    transition: .2s; margin-top: 6px;
+  }
+  button.cta:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(212,255,63,0.25); }
+  button.cta:disabled { opacity: .45; cursor: not-allowed; }
+  button.ghost {
+    background: transparent; border: 1px solid var(--line); color: var(--ink);
+    padding: 12px 18px; border-radius: 10px; font-family: inherit; font-size: 14px;
+    cursor: pointer; transition: .2s; font-weight: 600;
+  }
+  button.ghost:hover { border-color: var(--acid); color: var(--acid); }
+
+  /* TOPIC CARDS */
+  .topics { display: grid; gap: 12px; }
+  .topic {
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px;
+    padding: 16px 18px; cursor: pointer; transition: .2s; position: relative; overflow: hidden;
+  }
+  .topic:hover { border-color: var(--acid-dim); transform: translateX(3px); }
+  .topic.sel { border-color: var(--acid); background: rgba(212,255,63,0.06); }
+  .topic.sel::before { content:''; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--acid); }
+  .t-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 6px; }
+  .t-cat {
+    font-family: 'Space Mono', monospace; font-size: 10px; letter-spacing: 1px;
+    text-transform: uppercase; color: var(--blue); border: 1px solid rgba(77,159,255,0.3);
+    padding: 3px 8px; border-radius: 6px; white-space: nowrap;
+  }
+  .t-views { font-family: 'Space Mono', monospace; font-size: 13px; color: var(--acid); font-weight: 700; white-space: nowrap; }
+  .t-title { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; }
+  .t-why { font-size: 13px; color: var(--muted); margin-top: 7px; }
+
+  /* RESULT BLOCKS */
+  .result-block { margin-bottom: 20px; }
+  .rb-label {
+    display: flex; align-items: center; justify-content: space-between;
+    font-family: 'Space Mono', monospace; font-size: 11px; letter-spacing: 1.5px;
+    text-transform: uppercase; color: var(--acid); margin-bottom: 8px;
+  }
+  .copy-btn {
+    background: transparent; border: 1px solid var(--line); color: var(--muted);
+    font-family: 'Space Mono', monospace; font-size: 10px; padding: 4px 9px;
+    border-radius: 6px; cursor: pointer; transition: .15s; letter-spacing: .5px;
+  }
+  .copy-btn:hover { color: var(--acid); border-color: var(--acid-dim); }
+  .rb-body {
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px;
+    padding: 15px 16px; font-size: 14.5px; white-space: pre-wrap; word-wrap: break-word; line-height: 1.65;
+  }
+  .rb-body.mono { font-family: 'Space Mono', monospace; font-size: 13px; color: var(--blue); }
+
+  .scene { border-left: 2px solid var(--line); padding-left: 14px; margin-bottom: 14px; }
+  .scene-n { font-family:'Space Mono',monospace; font-size: 11px; color: var(--acid); letter-spacing:1px; margin-bottom: 4px; }
+
+  /* LOADER */
+  .loader { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 14px; padding: 8px 0; }
+  .spin { width: 18px; height: 18px; border: 2px solid var(--line); border-top-color: var(--acid); border-radius: 50%; animation: rot .7s linear infinite; }
+  @keyframes rot { to { transform: rotate(360deg); } }
+
+  .hidden { display: none; }
+  .fade { animation: fade .4s ease both; }
+  @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  .err { background: rgba(255,77,109,0.1); border: 1px solid var(--hot); color: #ffb3c0; padding: 12px 14px; border-radius: 10px; font-size: 13px; }
+  .note { font-size: 11.5px; color: var(--muted); margin-top: 8px; font-family:'Space Mono',monospace; }
+  footer { text-align: center; color: var(--muted); font-size: 11px; font-family:'Space Mono',monospace; margin-top: 40px; letter-spacing: .5px; }
+</style>
+</head>
+<body>
+<div class="grain"></div>
+<div class="wrap">
+
+  <header>
+    <div class="badge"><span class="dot"></span> LIVE WEB TREND · infopipe</div>
+    <h1>SHORTS<br><span class="em">PIPELINE</span></h1>
+    <p class="sub">주제 리서치 → 대본 → 이미지·비디오 프롬프트 → 제목 → 설명. 버튼 하나로 끝까지.</p>
+  </header>
+
+  <div class="steps">
+    <div class="step-chip active" id="chip1">01 · 주제 추천</div>
+    <div class="step-chip" id="chip2">02 · 선택</div>
+    <div class="step-chip" id="chip3">03 · 전체 생성</div>
+  </div>
+
+  <!-- STEP 1: SETTINGS + RESEARCH -->
+  <div class="panel fade">
+    <h2><span class="num">1</span> 주제 추천받기</h2>
+    <div class="row">
+      <div class="field">
+        <label class="fl">언어 / LANGUAGE</label>
+        <select id="lang">
+          <option value="한국어">한국어</option>
+          <option value="English">English</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="fl">분야 / NICHE</label>
+        <select id="niche">
+          <option value="자동 추천 (트렌드 전반)">자동 추천 (트렌드 전반)</option>
+          <option value="재테크/돈/부업">재테크 · 돈 · 부업</option>
+          <option value="IT/테크/AI">IT · 테크 · AI</option>
+          <option value="자기계발/생산성">자기계발 · 생산성</option>
+          <option value="건강/운동">건강 · 운동</option>
+          <option value="라이프스타일/꿀팁">라이프스타일 · 꿀팁</option>
+          <option value="음식/요리">음식 · 요리</option>
+          <option value="여행">여행</option>
+          <option value="엔터/이슈">엔터 · 이슈</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label class="fl">키워드 직접 입력 (선택)</label>
+      <input type="text" id="keyword" placeholder="예: 무지출 챌린지, ChatGPT 활용법 ... 비워두면 자동 트렌드">
+    </div>
+    <button class="cta" id="researchBtn">🔍 조회수 2만+ 인기 주제 TOP 5 찾기</button>
+    <p class="note">실시간 웹 검색으로 최근 인기 쇼츠 트렌드를 분석합니다.</p>
+    <div id="researchStatus"></div>
+  </div>
+
+  <!-- STEP 2: TOPIC LIST -->
+  <div class="panel hidden" id="topicPanel">
+    <h2><span class="num">2</span> 주제 선택 — 카드를 누르세요</h2>
+    <div class="topics" id="topicList"></div>
+    <button class="cta hidden" id="generateBtn" style="margin-top:18px;">⚡ 선택한 주제로 전체 생성하기</button>
+  </div>
+
+  <!-- STEP 3: RESULTS -->
+  <div class="panel hidden" id="resultPanel">
+    <h2><span class="num">3</span> 생성 결과</h2>
+    <div id="genStatus"></div>
+    <div id="resultBody"></div>
+  </div>
+
+  <footer>POWERED BY CLAUDE · 파이프라인 프로젝트</footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let selectedTopic = null;
+
+// ============================================================
+//  Cloudflare Worker 중계 주소. (키는 Worker 안에 안전하게 보관됨)
+// ============================================================
+const WORKER_URL = "https://infopipe00.becksmania7.workers.dev/";
+
+// ---------- API HELPER ----------
+async function callClaude(prompt, useSearch = false, maxTokens = 2000) {
+  const body = {
+    model: "claude-sonnet-4-6",
+    max_tokens: maxTokens,
+    messages: [{ role: "user", content: prompt }]
+  };
+  if (useSearch) {
+    body.tools = [{ type: "web_search_20250305", name: "web_search" }];
+  }
+  const res = await fetch(WORKER_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) throw new Error("API 응답 오류 (" + res.status + ")");
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message || JSON.stringify(data.error));
+  const texts = (data.content || []).filter(b => b.type === "text").map(b => (b.text || "").trim()).filter(Boolean);
+  // 웹 검색 시 모델이 중간 설명 텍스트를 여러 개 내보내므로,
+  // JSON이 들어있는 마지막 블록을 우선 사용. 없으면 전체를 합침.
+  const withJson = [...texts].reverse().find(t => t.includes("{") || t.includes("["));
+  return (withJson || texts.join("\n")).trim();
+}
+
+function extractJSON(text) {
+  let t = text.replace(/```json/gi, "").replace(/```/g, "").trim();
+  const s = t.indexOf("["), e = t.lastIndexOf("]");
+  if (s === -1 || e === -1 || e < s) throw new Error("JSON 배열을 찾지 못했어요");
+  return JSON.parse(t.slice(s, e + 1));
+}
+function extractObj(text) {
+  let t = text.replace(/```json/gi, "").replace(/```/g, "").trim();
+  const s = t.indexOf("{"), e = t.lastIndexOf("}");
+  if (s === -1 || e === -1 || e < s) throw new Error("JSON 객체를 찾지 못했어요");
+  return JSON.parse(t.slice(s, e + 1));
+}
+
+// ---------- STEP 1: RESEARCH ----------
+$("researchBtn").addEventListener("click", async () => {
+  const lang = $("lang").value;
+  const niche = $("niche").value;
+  const keyword = $("keyword").value.trim();
+
+  $("researchBtn").disabled = true;
+  $("researchStatus").innerHTML = '<div class="loader"><div class="spin"></div>실시간 트렌드 검색 중... (10~25초)</div>';
+  $("topicPanel").classList.add("hidden");
+
+  const prompt = `당신은 ${lang} 쇼츠(YouTube Shorts / 릴스) 콘텐츠 트렌드 분석가입니다.
+웹 검색을 사용해 최근(가급적 한 달 이내) 실제로 인기 있고 조회수가 높은 ${lang} 쇼츠 주제를 조사하세요.
+분야: ${niche}${keyword ? `\n반드시 다음 키워드와 관련: "${keyword}"` : ""}
+
+조건:
+- 조회수 2만 이상 수준으로 충분히 검증된/바이럴된 주제 유형 5개
+- 서로 다른 주제로 다양하게
+- 실제 조회수 추정치를 포함 (예: "약 35만", "120만+")
+
+다음 JSON 배열 형식으로만 답하세요. 검색을 끝낸 뒤, 마지막 메시지는 반드시 '['로 시작해 ']'로 끝나는 순수 JSON만 출력하세요. 어떤 설명·인사·마크다운(\`\`\`)도 금지:
+[
+  {"category":"카테고리(짧게)","title":"끌리는 쇼츠 제목","views":"조회수 추정","why":"왜 잘 되는지 한 문장"}
+]
+정확히 5개의 객체를 담으세요.`;
+
+  try {
+    const text = await callClaude(prompt, true, 2500);
+    const topics = extractJSON(text);
+    renderTopics(topics);
+    $("researchStatus").innerHTML = "";
+    $("chip1").className = "step-chip done";
+    $("chip2").className = "step-chip active";
+  } catch (e) {
+    $("researchStatus").innerHTML = '<div class="err">검색에 실패했어요: ' + e.message + ' — 다시 시도해 주세요.</div>';
+  } finally {
+    $("researchBtn").disabled = false;
+  }
+});
+
+function renderTopics(topics) {
+  selectedTopic = null;
+  $("generateBtn").classList.add("hidden");
+  const list = $("topicList");
+  list.innerHTML = "";
+  topics.forEach((t, i) => {
+    const el = document.createElement("div");
+    el.className = "topic fade";
+    el.style.animationDelay = (i * 0.06) + "s";
+    el.innerHTML = `
+      <div class="t-head">
+        <span class="t-cat">${t.category || "TREND"}</span>
+        <span class="t-views">▶ ${t.views || "—"}</span>
+      </div>
+      <div class="t-title">${t.title || ""}</div>
+      ${t.why ? `<div class="t-why">${t.why}</div>` : ""}`;
+    el.addEventListener("click", () => {
+      document.querySelectorAll(".topic").forEach(x => x.classList.remove("sel"));
+      el.classList.add("sel");
+      selectedTopic = t;
+      $("generateBtn").classList.remove("hidden");
+      $("generateBtn").scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    list.appendChild(el);
+  });
+  $("topicPanel").classList.remove("hidden");
+  $("topicPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// ---------- STEP 3: GENERATE EVERYTHING ----------
+$("generateBtn").addEventListener("click", async () => {
+  if (!selectedTopic) return;
+  const lang = $("lang").value;
+
+  $("generateBtn").disabled = true;
+  $("resultPanel").classList.remove("hidden");
+  $("resultBody").innerHTML = "";
+  $("genStatus").innerHTML = '<div class="loader"><div class="spin"></div>대본 · 프롬프트 · 제목 · 설명 생성 중... (15~30초)</div>';
+  $("chip2").className = "step-chip done";
+  $("chip3").className = "step-chip active";
+  $("resultPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+
+  const prompt = `당신은 ${lang} 쇼츠 전문 콘텐츠 제작자입니다. 아래 주제로 바로 제작 가능한 풀 패키지를 만드세요.
+
+주제 제목: ${selectedTopic.title}
+카테고리: ${selectedTopic.category}
+
+요구사항 (모두 ${lang}로, 단 image_prompts와 video_prompts는 영어로):
+1. script: 40~60초 분량 쇼츠 대본. 강력한 첫 3초 훅으로 시작. 자연스러운 구어체.
+2. scenes: 대본을 4~6개 장면으로 나눠 각 장면별로 image_prompt(영어, 상세하게)와 video_prompt(영어, 카메라 움직임 포함)를 작성.
+3. titles: 클릭을 부르는 제목 3개 (${lang}).
+4. description: 유튜브 쇼츠 설명문 (${lang}, 해시태그 8~12개 포함).
+
+다음 JSON 형식으로만 답하세요. 마크다운/설명 금지:
+{
+  "script": "전체 대본 텍스트",
+  "scenes": [
+    {"scene":1,"image_prompt":"...","video_prompt":"..."}
+  ],
+  "titles": ["제목1","제목2","제목3"],
+  "description": "설명문 + 해시태그"
+}`;
+
+  try {
+    const text = await callClaude(prompt, false, 4000);
+    const data = extractObj(text);
+    renderResult(data);
+    $("genStatus").innerHTML = "";
+    $("chip3").className = "step-chip done";
+  } catch (e) {
+    $("genStatus").innerHTML = '<div class="err">생성 실패: ' + e.message + ' — 다시 시도해 주세요.</div>';
+  } finally {
+    $("generateBtn").disabled = false;
+  }
+});
+
+function block(label, content, mono = false) {
+  const id = "c" + Math.random().toString(36).slice(2, 8);
+  return `<div class="result-block fade">
+    <div class="rb-label"><span>${label}</span>
+      <button class="copy-btn" onclick="copyText('${id}', this)">⧉ 복사</button></div>
+    <div class="rb-body ${mono ? "mono" : ""}" id="${id}">${escapeHtml(content)}</div>
+  </div>`;
+}
+function escapeHtml(s) { return (s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+function renderResult(d) {
+  let html = "";
+  // selected topic recap
+  html += block("선택한 주제", selectedTopic.title);
+  // script
+  html += block("📝 대본 / SCRIPT", d.script || "");
+  // scenes
+  if (Array.isArray(d.scenes)) {
+    let scenesHtml = '<div class="result-block fade"><div class="rb-label"><span>🎬 이미지 & 비디오 프롬프트</span></div>';
+    d.scenes.forEach(s => {
+      const sid_i = "i" + Math.random().toString(36).slice(2,8);
+      const sid_v = "v" + Math.random().toString(36).slice(2,8);
+      scenesHtml += `<div class="scene">
+        <div class="scene-n">SCENE ${s.scene}</div>
+        <div class="rb-label" style="margin-top:6px;"><span>IMAGE</span><button class="copy-btn" onclick="copyText('${sid_i}',this)">⧉ 복사</button></div>
+        <div class="rb-body mono" id="${sid_i}">${escapeHtml(s.image_prompt||"")}</div>
+        <div class="rb-label" style="margin-top:8px;"><span>VIDEO</span><button class="copy-btn" onclick="copyText('${sid_v}',this)">⧉ 복사</button></div>
+        <div class="rb-body mono" id="${sid_v}">${escapeHtml(s.video_prompt||"")}</div>
+      </div>`;
+    });
+    scenesHtml += '</div>';
+    html += scenesHtml;
+  }
+  // titles
+  if (Array.isArray(d.titles)) {
+    html += block("✨ 제목 후보 / TITLES", d.titles.map((t,i)=>`${i+1}. ${t}`).join("\n"));
+  }
+  // description
+  html += block("📄 설명 / DESCRIPTION", d.description || "");
+
+  $("resultBody").innerHTML = html;
+}
+
+function copyText(id, btn) {
+  const el = $(id);
+  navigator.clipboard.writeText(el.innerText).then(() => {
+    const old = btn.innerText;
+    btn.innerText = "✓ 복사됨";
+    btn.style.color = "#d4ff3f";
+    setTimeout(() => { btn.innerText = old; btn.style.color = ""; }, 1400);
+  });
+}
+</script>
+</body>
+</html>
